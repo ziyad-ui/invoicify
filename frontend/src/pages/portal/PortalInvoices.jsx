@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import PageHeader from "../../components/PageHeader.jsx";
 import Card from "../../components/Card.jsx";
 import Table from "../../components/Table.jsx";
@@ -6,6 +6,7 @@ import StatTile from "../../components/StatTile.jsx";
 import StatusBadge from "../../components/StatusBadge.jsx";
 import LoadingState from "../../components/LoadingState.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
+import SearchInput from "../../components/SearchInput.jsx";
 import { IconInvoice, IconCheck, IconAlert } from "../../components/icons.jsx";
 import useFetch from "../../hooks/useFetch.js";
 import { portalApi } from "../../api/services.js";
@@ -20,6 +21,23 @@ const FILTERS = [
 export default function PortalInvoices() {
   const { data: client, loading, error, reload } = useFetch(() => portalApi.me(), []);
   const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
+
+  const all = client?.invoices || [];
+  const paid = all.filter((i) => i.status === "Paid");
+  const unpaid = all.filter((i) => i.status !== "Paid");
+  const overdue = all.filter((i) => i.status === "Overdue");
+
+  const rows = useMemo(() => {
+    const base = filter === "paid" ? paid : filter === "unpaid" ? unpaid : all;
+    const q = query.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter((r) =>
+      [r.id, r.period, r.status, r.installment].some((v) =>
+        String(v ?? "").toLowerCase().includes(q)
+      )
+    );
+  }, [all, paid, unpaid, filter, query]);
 
   if (loading) {
     return (
@@ -29,12 +47,6 @@ export default function PortalInvoices() {
     );
   }
   if (error) return <ErrorState error={error} onRetry={reload} />;
-
-  const all = client.invoices || [];
-  const paid = all.filter((i) => i.status === "Paid");
-  const unpaid = all.filter((i) => i.status !== "Paid");
-  const overdue = all.filter((i) => i.status === "Overdue");
-  const rows = filter === "paid" ? paid : filter === "unpaid" ? unpaid : all;
 
   const columns = [
     { key: "id", header: "Invoice #", render: (r) => <span className="num font-medium text-ink">{r.id}</span> },
@@ -71,27 +83,38 @@ export default function PortalInvoices() {
         />
       </div>
 
-      <Card flush title="Schedule" action={
-        <div className="flex gap-1 rounded-lg bg-gray-100 p-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-                filter === f.key ? "bg-white text-ink shadow-sm" : "text-gray-500 hover:text-ink"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+      <Card flush title="Schedule">
+        <div className="flex flex-col gap-3 border-b border-gray-100 px-5 pb-4 sm:flex-row sm:items-center">
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search by invoice #, period, or status…"
+            className="flex-1"
+          />
+          <div className="flex w-fit shrink-0 gap-1 rounded-lg bg-gray-100 p-1 text-sm">
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                onClick={() => setFilter(f.key)}
+                className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
+                  filter === f.key ? "bg-white text-ink shadow-sm" : "text-gray-500 hover:text-ink"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
-      }>
         <Table
           flush
           columns={columns}
           rows={rows}
-          emptyTitle="No invoices here"
-          emptyBody="Invoices for your installment plan will appear here once issued."
+          emptyTitle={query.trim() ? "No matching invoices" : "No invoices here"}
+          emptyBody={
+            query.trim()
+              ? "Try a different search or filter."
+              : "Invoices for your installment plan will appear here once issued."
+          }
         />
       </Card>
     </div>
