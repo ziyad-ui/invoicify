@@ -22,7 +22,7 @@ export default function InternalLayout() {
   return (
     <AppShell
       items={items}
-      left={<p className="truncate text-sm text-gray-500">{t("header.welcome", { name: (user?.name || "").split(" ")[0] })}</p>}
+     left={<p className="truncate text-lg font-medium text-gray-700">{t("header.welcome", { name: (user?.name || "").split(" ")[0] })}</p>}
       loadNotifications={load}
       notificationsLink="/notifications"
     />
