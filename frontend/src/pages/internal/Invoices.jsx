@@ -4,6 +4,7 @@ import PageHeader from "../../components/PageHeader.jsx";
 import Card from "../../components/Card.jsx";
 import Table from "../../components/Table.jsx";
 import StatusBadge from "../../components/StatusBadge.jsx";
+import InvoiceActions from "../../components/InvoiceActions.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
 import useFetch from "../../hooks/useFetch.js";
 import { invoicesApi } from "../../api/services.js";
@@ -34,12 +35,13 @@ export default function Invoices() {
     { key: "paidAmount", header: "Paid", render: (r) => <span className="num">{formatCurrency(r.paidAmount)}</span> },
     { key: "dueDate", header: "Due Date", render: (r) => <span className="num">{formatDate(r.dueDate)}</span> },
     { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
+    { key: "action", header: "Action", render: (r) => <InvoiceActions invoice={r} /> },
   ];
 
   return (
     <div>
-      <PageHeader title="Invoices" subtitle="Installment invoices generated for every client." />
-
+       <PageHeader title="Invoices" subtitle="Installment invoices generated for every client." />
+     
       <Card>
         <div className="mb-4 flex w-fit gap-1 rounded-lg bg-gray-100 p-1 text-sm">
           {FILTERS.map((f) => (
