@@ -39,7 +39,15 @@ export default function Dashboard() {
     );
   }
 
-  const { stats, clients = [], monthlyCollections = [], period, aging, activity = [], planProgress = [] } = data;
+  const {
+    stats = {},
+    clients = [],
+    monthlyCollections = [],
+    period,
+    aging = { notDue: 0, days1to30: 0, days31to60: 0, days60plus: 0, total: 0, expectedThisMonth: 0 },
+    activity = [],
+    planProgress = [],
+  } = data ?? {};
 
   return (
     <div>
@@ -57,7 +65,7 @@ export default function Dashboard() {
             <StatCard
               label={t("dash.outstanding")}
               value={formatCurrency(stats.outstandingBalance)}
-              hint={t("dash.hint.open", { n: stats.openInvoices })}
+              hint={t("dash.hint.open", { n: stats.openInvoices ?? 0 })}
             />
             <StatCard
               label={t("dash.activeClients")}
