@@ -4,7 +4,7 @@ import Sidebar from "./Sidebar.jsx";
 import TopBar from "../components/TopBar.jsx";
 
 /** Shared page frame: sidebar on the left, top bar (bell + menu) on top, page content in the middle. */
-export default function AppShell({ items, tagline, left, loadNotifications, notificationsLink, maxWidth = "max-w-6xl" }) {
+export default function AppShell({ items, tagline, left, loadNotifications, notificationsLink, maxWidth = "max-w-full" }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => setMenuOpen(false), [pathname]);
