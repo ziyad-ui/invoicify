@@ -1,5 +1,34 @@
 # Invoicify — Full System (Frontend + Backend)
 
+## Run with Docker (recommended, works on a clean computer)
+
+Requires only Docker Desktop. From this folder:
+
+```bash
+docker compose up --build
+```
+
+| Service | URL |
+|---|---|
+| Web app (React) | http://localhost:5173 |
+| API (Laravel) | http://localhost:8000 |
+| MySQL | localhost:3307 (user `invoicify`, password `invoicify_secret`) |
+
+On first start the API container waits for MySQL, creates all tables (`php artisan migrate`) and loads the
+Love Realty demo data. Later starts keep your data (stored in the `invoicify_db` volume).
+Demo logins (password `password123`): `owner@loverealty.com`, `staff@loverealty.com`, `maria.santos@example.com` (client).
+
+Useful commands:
+```bash
+docker compose down          # stop
+docker compose down -v       # stop and wipe the database (fresh demo data next start)
+docker compose exec api php artisan migrate:fresh --seed --seeder=DemoSeeder   # reset demo data
+```
+Settings have working defaults; copy `.env.example` to `.env` to change them. Set `SEED_DEMO=false` for an empty install.
+No internet? The system still runs from the local MySQL container (only the map tiles/address search need internet).
+
+---
+
 Client invoicing and payment monitoring system for **Love Realty** (Tagum City).
 
 ```
