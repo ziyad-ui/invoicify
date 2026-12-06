@@ -17,6 +17,10 @@ class User extends Authenticatable
     public const ROLE_CLIENT = 'client';
 
     protected $fillable = ['name', 'email', 'password', 'role', 'client_id', 'is_active', 'must_change_password'];
+    
+    protected $attributes = [
+        'is_active' => true,
+    ];
 
     protected $hidden = ['password', 'remember_token'];
 
