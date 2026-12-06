@@ -11,3 +11,4 @@ invoicify-api/database/database.sqlite
 invoicify-api/.phpunit.result.cache 
 .DS_Store 
 Thumbs.db 
+.env
