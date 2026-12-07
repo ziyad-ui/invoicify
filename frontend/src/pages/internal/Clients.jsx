@@ -441,6 +441,22 @@ export default function Clients() {
               <strong>{imported.message}</strong> Each client has a portal login with a temporary password. The passwords
               are shown <strong>only once</strong> — download the list now and keep it somewhere safe.
             </p>
+            {imported.rejected > 0 && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700">
+                <p className="font-medium">
+                  {imported.rejected} row(s) were not imported. Fix them in your file and upload just those rows again.
+                </p>
+                <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-xs">
+                  {(imported.rowErrors || []).map((r) => (
+                    <li key={r.row}>
+                      <strong>Row {r.row}</strong>
+                      {r.name ? ` (${r.name})` : ""}: {r.errors.join(" ")}
+                    </li>
+                  ))}
+                  {imported.moreErrors > 0 && <li>…and {imported.moreErrors} more row(s) with problems.</li>}
+                </ul>
+              </div>
+            )}
             {imported.pastDueCount > 0 && (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
                 {imported.pastDueCount} client(s) have a first due date in the past, so their invoices are already

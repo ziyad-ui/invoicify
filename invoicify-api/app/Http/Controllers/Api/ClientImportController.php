@@ -20,9 +20,11 @@ use Throwable;
 /**
  * POST /api/clients/import — bulk-create clients from an .xlsx / .xls / .csv file.
  *
- * All-or-nothing: every row is checked first; if any row has a problem NOTHING is
- * imported and the problems are returned per row, so the file can be fixed and
- * uploaded again without creating duplicates.
+ * Partial import: every row is checked on its own. Good rows are imported; bad rows
+ * (blank required field, wrong date/number, duplicate email, ...) are skipped and
+ * reported back with their spreadsheet row number and the reason, so nothing is
+ * dropped silently and the file never crashes the import. If NO row is valid,
+ * nothing is imported and the problems are returned with a 422.
  */
 class ClientImportController extends Controller
 {
@@ -117,6 +119,7 @@ class ClientImportController extends Controller
         )));
 
         $rowErrors = [];
+        $validRows = [];
         $seen = [];
         foreach ($records as $rowNumber => $row) {
             $validator = Validator::make($row, [
@@ -140,28 +143,39 @@ class ClientImportController extends Controller
                 } elseif (isset($seen[$email])) {
                     $problems[] = "This email is repeated (first used on row {$seen[$email]}).";
                 }
-                $seen[$email] ??= $rowNumber;
             }
 
             if ($problems) {
                 $rowErrors[] = ['row' => $rowNumber, 'name' => $row['name'] ?? null, 'errors' => $problems];
+            } else {
+                // Only accepted rows "use up" an email, so a later good row is not blamed on a rejected one.
+                $validRows[$rowNumber] = $row;
+                if ($email) {
+                    $seen[$email] ??= $rowNumber;
+                }
             }
         }
 
-        if ($rowErrors) {
+        $rejected = count($rowErrors);
+        $shownErrors = array_slice($rowErrors, 0, self::MAX_ERRORS_SHOWN);
+        $moreErrors = max(0, $rejected - self::MAX_ERRORS_SHOWN);
+
+        if (! $validRows) {
             return response()->json([
-                'message' => 'No clients were imported. Fix the '.count($rowErrors).' row(s) below and upload the file again.',
-                'rowErrors' => array_slice($rowErrors, 0, self::MAX_ERRORS_SHOWN),
-                'moreErrors' => max(0, count($rowErrors) - self::MAX_ERRORS_SHOWN),
+                'message' => 'No clients were imported. Fix the '.$rejected.' row(s) below and upload the file again.',
+                'imported' => 0,
+                'rejected' => $rejected,
+                'rowErrors' => $shownErrors,
+                'moreErrors' => $moreErrors,
             ], 422);
         }
 
-        // Everything checked out — create it all in one go.
+        // Create the good rows in one transaction.
         $created = [];
         $pastDue = 0;
 
-        DB::transaction(function () use ($records, $onboarding, &$created, &$pastDue) {
-            foreach ($records as $row) {
+        DB::transaction(function () use ($validRows, $onboarding, &$created, &$pastDue) {
+            foreach ($validRows as $row) {
                 [$client, $password] = $onboarding->create($row);
                 $created[] = [
                     'name' => $client->name,
@@ -176,10 +190,17 @@ class ClientImportController extends Controller
         });
 
         $count = count($created);
+        $message = $count === 1 ? '1 client was imported.' : "{$count} clients were imported.";
+        if ($rejected > 0) {
+            $message .= $rejected === 1 ? ' 1 row was rejected.' : " {$rejected} rows were rejected.";
+        }
 
         return response()->json([
-            'message' => $count === 1 ? '1 client was imported.' : "{$count} clients were imported.",
+            'message' => $message,
             'imported' => $count,
+            'rejected' => $rejected,
+            'rowErrors' => $shownErrors,   // rejected rows: spreadsheet row number + reasons
+            'moreErrors' => $moreErrors,
             'pastDueCount' => $pastDue,
             'clients' => $created, // temporary passwords: returned once, never stored in plain text
         ], 201);
