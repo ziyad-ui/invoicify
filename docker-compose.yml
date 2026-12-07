@@ -50,6 +50,8 @@ services:
       QUEUE_CONNECTION: database
       MAIL_MAILER: ${MAIL_MAILER:-log}
       SEED_DEMO: ${SEED_DEMO:-true}
+      INVOICIFY_LATE_FEE_PERCENT: ${INVOICIFY_LATE_FEE_PERCENT:-5}
+      INVOICIFY_LATE_FEE_GRACE_DAYS: ${INVOICIFY_LATE_FEE_GRACE_DAYS:-5}
 
   web:
     build: ./frontend

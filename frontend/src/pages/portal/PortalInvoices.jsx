@@ -60,7 +60,7 @@ export default function PortalInvoices() {
       ),
     },
     { key: "period", header: "Period" },
-    { key: "amount", header: "Amount", render: (r) => <span className="num font-medium">{formatCurrency(r.amount)}</span> },
+    { key: "amount", header: "Amount", render: (r) => <span className="num font-medium">{formatCurrency(r.amount)}{r.lateFee > 0 && <span className="block text-xs font-normal text-red-600">+ {formatCurrency(r.lateFee)} late fee</span>}</span> },
     { key: "dueDate", header: "Due date", render: (r) => <span className="num">{formatDate(r.dueDate)}</span> },
     { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
   ];

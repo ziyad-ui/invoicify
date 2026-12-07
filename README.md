@@ -1,5 +1,9 @@
 # Invoicify — Full System (Frontend + Backend)
 
+## Business rules
+The client's rules (installment schedule, statuses, payments, **late fee**, import) and the three boundary cases the
+panel can test are written in [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).
+
 ## Run with Docker (recommended, works on a clean computer)
 
 Requires only Docker Desktop. From this folder:

@@ -24,7 +24,7 @@ class InvoiceController extends Controller
                 };
             })
             // Unpaid first, soonest due first; paid history after.
-            ->orderByRaw('(paid_amount >= amount) asc')
+            ->orderByRaw('(paid_amount >= amount + late_fee) asc')
             ->orderBy('due_date')
             ->limit(1000)
             ->get();

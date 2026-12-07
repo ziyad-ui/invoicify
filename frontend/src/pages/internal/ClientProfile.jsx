@@ -81,7 +81,7 @@ export default function ClientProfile() {
   const invoiceColumns = [
     { key: "id", header: "Invoice #", render: (r) => <span className="num">{r.id}</span> },
     { key: "period", header: "Period" },
-    { key: "amount", header: "Amount", render: (r) => <span className="num">{formatCurrency(r.amount)}</span> },
+    { key: "amount", header: "Amount", render: (r) => <span className="num">{formatCurrency(r.amount)}{r.lateFee > 0 && <span className="block text-xs font-normal text-red-600">+ {formatCurrency(r.lateFee)} late fee</span>}</span> },
     { key: "paidAmount", header: "Paid", render: (r) => <span className="num">{formatCurrency(r.paidAmount)}</span> },
     { key: "dueDate", header: "Due Date", render: (r) => <span className="num">{formatDate(r.dueDate)}</span> },
     { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
