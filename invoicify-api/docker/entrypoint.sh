@@ -27,6 +27,8 @@ if [ "${SEED_DEMO:-true}" = "true" ]; then
   fi
 fi
 
+php artisan invoicify:apply-late-fees --no-interaction || true
+
 php artisan config:clear >/dev/null 2>&1 || true
 
 echo "[invoicify] API ready on http://localhost:8000"

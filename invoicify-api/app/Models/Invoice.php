@@ -10,14 +10,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Invoice extends Model
 {
     protected $fillable = [
-        'number', 'client_id', 'installment_plan_id', 'sequence', 'amount', 'paid_amount',
+        'number', 'client_id', 'installment_plan_id', 'sequence', 'amount', 'late_fee', 'paid_amount',
         'due_date', 'paid_at', 'reminder_sent_at', 'overdue_notice_sent_at',
+    ];
+
+    /** A new invoice starts with no late fee (matches the database default). */
+    protected $attributes = [
+        'late_fee' => 0,
     ];
 
     protected function casts(): array
     {
         return [
             'amount' => 'float',
+            'late_fee' => 'float',
             'paid_amount' => 'float',
             'due_date' => 'date',
             'paid_at' => 'date',
@@ -43,7 +49,7 @@ class Invoice extends Model
 
     public function getRemainingAttribute(): float
     {
-        return max(round($this->amount - $this->paid_amount, 2), 0);
+        return max(round($this->amount + $this->late_fee - $this->paid_amount, 2), 0);
     }
 
     public function isPaid(): bool
@@ -78,12 +84,12 @@ class Invoice extends Model
 
     public function scopeUnpaid(Builder $query): Builder
     {
-        return $query->whereColumn('paid_amount', '<', 'amount');
+        return $query->whereRaw('paid_amount < amount + late_fee');
     }
 
     public function scopePaid(Builder $query): Builder
     {
-        return $query->whereColumn('paid_amount', '>=', 'amount');
+        return $query->whereRaw('paid_amount >= amount + late_fee');
     }
 
     public function scopeOverdue(Builder $query): Builder

@@ -40,7 +40,7 @@ class ReportService
         $today = today();
         $buckets = ['notDue' => 0.0, 'days1to30' => 0.0, 'days31to60' => 0.0, 'days60plus' => 0.0];
 
-        Invoice::unpaid()->get(['amount', 'paid_amount', 'due_date'])->each(function (Invoice $invoice) use (&$buckets, $today) {
+        Invoice::unpaid()->get(['amount', 'late_fee', 'paid_amount', 'due_date'])->each(function (Invoice $invoice) use (&$buckets, $today) {
             $owed = $invoice->remaining;
 
             if ($invoice->due_date->gte($today)) {

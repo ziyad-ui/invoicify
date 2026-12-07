@@ -14,6 +14,7 @@ class InvoiceResource extends JsonResource
             'installment' => $this->sequence,
             'period' => $this->due_date->format('F Y'),
             'amount' => $this->amount,
+            'lateFee' => $this->late_fee,
             'paidAmount' => $this->paid_amount,
             'dueDate' => $this->due_date->toDateString(),
             'status' => $this->status,

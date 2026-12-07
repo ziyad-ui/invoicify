@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -28,6 +29,9 @@ class PaymentService
         ?User $recorder = null,
     ): Payment {
         return DB::transaction(function () use ($client, $amount, $mode, $reference, $paidAt, $recorder) {
+            // Make sure any late fee that is due as of the payment date is on the invoices first.
+            app(LateFeeService::class)->assess(Carbon::parse($paidAt), $client);
+
             $invoices = Invoice::where('client_id', $client->id)
                 ->unpaid()
                 ->orderBy('due_date')

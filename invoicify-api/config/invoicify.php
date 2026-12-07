@@ -16,6 +16,12 @@ return [
     'daily_email_limit' => (int) env('INVOICIFY_DAILY_EMAIL_LIMIT', 0),
 
     // Where the React app lives. Used for the sign-in link in credential emails.
+    // Late fee: a one-time percentage of the installment amount, charged when an unpaid invoice is more than
+    // `late_fee_grace_days` days past its due date. Set the percent to 0 to turn late fees off.
+    'late_fee_percent' => (float) env('INVOICIFY_LATE_FEE_PERCENT', 5),
+
+    'late_fee_grace_days' => (int) env('INVOICIFY_LATE_FEE_GRACE_DAYS', 5),
+
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
     // Only used by `php artisan db:seed` to create the first (owner) login.
