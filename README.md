@@ -1,12 +1,44 @@
-# Invoicify — Full System (Frontend + Backend)
+# Invoicify
 
-## Business rules
-The client's rules (installment schedule, statuses, payments, **late fee**, import) and the three boundary cases the
-panel can test are written in [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md).
+Client invoicing and payment monitoring system with email notifications for **Love Realty** (Tagum City, Davao del Norte).
+Built for IT14/L Laboratory Exam 2 (MVP).
 
-## Run with Docker (recommended, works on a clean computer)
+Love Realty sells properties on installment plans. Invoicify turns each plan into a monthly invoice schedule, tracks
+what every client has paid, adds a late fee when a payment is missed, and emails clients their reminders, overdue
+notices and receipts.
 
-Requires only Docker Desktop. From this folder:
+**Team Invoicify:** Kierk Louis Juan · Ziyad Amin · Jhon Allen Latoza · Klien Libre
+
+**Stack:** Laravel 12 (PHP 8.3) API · React + Vite web app · MySQL 8 · Docker Compose · PHPUnit · GitHub Actions
+
+---
+
+## Main flow
+
+1. **Import.** Staff uploads Love Realty's clients, properties and installment plans from an Excel/CSV file.
+   Good rows are imported; bad rows are listed with their row number and the reason.
+2. **Schedule.** The system creates one invoice per month for each plan and works out each client's balance.
+3. **Payment.** Staff records a payment (cash, bank transfer or check). It is applied to the oldest unpaid invoice
+   first, and each invoice becomes Paid, Due Soon, Overdue or Upcoming.
+4. **Notify.** The system emails the client a receipt, a due-soon reminder or an overdue notice. The Owner and the
+   Client can see the result in their own pages.
+
+## User roles
+
+| Role | Can do | Cannot do |
+|---|---|---|
+| **Owner** | Everything staff can, plus manage staff logins, reports and Excel export, permanently delete archived clients | |
+| **Staff** (Administrative Staff) | Clients, import, record payments, invoices, notifications | Staff page, reports, permanent delete |
+| **Client** | View their own invoices, payments, property and notifications in the portal | Any internal page or another client's data |
+
+Access is enforced on the server (every API route checks the role), not only by hiding buttons.
+Typing an internal URL as a client, or an owner-only URL as staff, is refused.
+
+---
+
+## Run it (Docker, works on a clean computer)
+
+Requires only Docker Desktop.
 
 ```bash
 docker compose up --build
@@ -18,89 +50,99 @@ docker compose up --build
 | API (Laravel) | http://localhost:8000 |
 | MySQL | localhost:3307 (user `invoicify`, password `invoicify_secret`) |
 
-On first start the API container waits for MySQL, creates all tables (`php artisan migrate`) and loads the
-Love Realty demo data. Later starts keep your data (stored in the `invoicify_db` volume).
-Demo logins (password `password123`): `owner@loverealty.com`, `staff@loverealty.com`, `maria.santos@example.com` (client).
+On first start the API container waits for MySQL, creates all tables (`php artisan migrate`) and loads the Love Realty
+demo data. Later starts keep your data in the `invoicify_db` volume.
 
-Useful commands:
+**Demo logins** (password `password123` for all):
+
+| Role | Email |
+|---|---|
+| Owner | `owner@loverealty.com` |
+| Staff | `staff@loverealty.com` |
+| Client | `maria.santos@example.com` |
+
 ```bash
-docker compose down          # stop
-docker compose down -v       # stop and wipe the database (fresh demo data next start)
-docker compose exec api php artisan migrate:fresh --seed --seeder=DemoSeeder   # reset demo data
+docker compose down        # stop
+docker compose down -v     # stop and wipe the database (fresh demo data on next start)
 ```
-Settings have working defaults; copy `.env.example` to `.env` to change them. Set `SEED_DEMO=false` for an empty install.
-No internet? The system still runs from the local MySQL container (only the map tiles/address search need internet).
+
+Settings have working defaults. Copy `.env.example` to `.env` to change them. Set `SEED_DEMO=false` for an empty install.
+
+**No internet?** The system still runs from the local MySQL container, once the images have been built or pulled.
+Only the map tiles and address search need internet.
+
+### Without Docker (optional)
+
+Needs PHP 8.2+, Composer, Node.js LTS and MySQL.
+
+```bash
+# Terminal 1: API
+cd invoicify-api
+cp .env.example .env            # then set your DB_* values and run: php artisan key:generate
+composer install
+php artisan migrate:fresh --seed --seeder=DemoSeeder
+php artisan serve               # http://localhost:8000
+
+# Terminal 2: web app
+cd frontend
+npm install
+npm run dev                     # http://localhost:5173
+```
 
 ---
 
-Client invoicing and payment monitoring system for **Love Realty** (Tagum City).
+## Business rules
+
+The client's rules are written in full in [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md). In short:
+
+- **Installments:** monthly amount x term (months), one invoice per month on the same day of the month.
+- **Status** (worked out from the due date, never stored): Paid, Overdue (due date before today),
+  Due Soon (due today up to 7 days ahead), Upcoming (more than 7 days ahead).
+- **Payments:** applied to the oldest unpaid invoice first; a payment cannot be more than the total outstanding balance
+  (installments + late fees).
+- **Late fee:** if an invoice is still unpaid **more than 5 days** after its due date, a one-time fee of **5%** of
+  the installment is added. The last day of the grace period is still free. Charged once per invoice.
+  (`INVOICIFY_LATE_FEE_PERCENT`, `INVOICIFY_LATE_FEE_GRACE_DAYS`)
+- **Import:** every row is checked on its own; bad rows are skipped and reported, and if no row is valid nothing is imported.
+
+### Three boundary cases (each has an automated test)
+
+| # | Input | Expected result | Test |
+|---|---|---|---|
+| 1 | Invoice of ₱1,000 due 2027-02-01. Payment on **2027-02-06** (due + 5 days) vs **2027-02-07** | 02-06: Paid, no fee. 02-07: ₱50.00 late fee added, status Overdue | `LateFeeTest` |
+| 2 | Client owes exactly ₱3,000. Payment of **₱3,000.00** vs **₱3,000.01** | ₱3,000.00 accepted. ₱3,000.01 rejected: "Amount exceeds the outstanding balance" | `BusinessRuleBoundaryTest` |
+| 3 | Invoice due **today** vs **yesterday**; due in **7** days vs **8** days | today: Due Soon. yesterday: Overdue. 7 days: Due Soon. 8 days: Upcoming | `BusinessRuleBoundaryTest` |
+
+---
+
+## Import file format
+
+Upload an `.xlsx`, `.xls` or `.csv` from **Clients > Import Spreadsheet** (the page also has a template download).
+Sample files are in [`docs/samples/`](docs/samples/): `sample_clients_clean.csv` (all rows valid) and
+`sample_clients_messy_test.csv` (practice file with deliberate bad rows).
+
+Columns: `Name, Email, Phone, Property Name, Property Type, Total Price, Monthly Amount, Term Months, First Due Date`
+
+---
+
+## Tests and CI
+
+- Tests are PHPUnit feature tests in `invoicify-api/tests/Feature/`: late fee, payment allocation, status boundaries,
+  import (including the messy-file case), role boundaries and accounts.
+- **GitHub Actions** (`.github/workflows/ci.yml`) runs `php artisan test` on every push and pull request.
+- To run them locally: `cd invoicify-api && php artisan test`.
+  Run this on your own machine, not inside the running `api` container, so the tests cannot touch the demo database.
+
+## Project structure
 
 ```
-invoicify-system/
-  backend-overlay/    Laravel API source (models, controllers, migrations, tests) + its own setup.ps1
-  frontend/            React + Vite app, already wired to call the API
-  setup.ps1            <- run this one script to set both up
+invoicify-api/    Laravel API (models, controllers, services, migrations, tests)
+frontend/         React + Vite web app
+docs/             Business rules, MVP Scope Sheet, sample import files
+docker-compose.yml, .github/workflows/ci.yml
 ```
 
-`backend-overlay/` is **not itself a runnable Laravel project** — it's the Invoicify-specific files
-that get laid on top of a freshly generated one. `setup.ps1` creates that Laravel project (at
-`invoicify-api/`, alongside this README) and copies the overlay onto it automatically, so you don't
-handle that step by hand.
+## Git workflow
 
-## Requirements
-- PHP 8.2+ and Composer (e.g. via XAMPP + getcomposer.org)
-- Node.js LTS (includes npm)
-- MySQL (XAMPP includes this too)
-
-## Setup (Windows)
-
-1. Extract this zip anywhere, e.g. `Documents\INVOICIFY SYSTEM\invoicify-system`.
-2. Open PowerShell **inside** `invoicify-system` and run:
-   ```powershell
-   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-   .\setup.ps1
-   ```
-   This installs both the backend's Composer packages and the frontend's npm packages in one go,
-   and prints the handful of manual steps left (creating the database, filling in `.env`, and
-   starting both servers) at the end.
-3. Follow what it prints. In short:
-   ```powershell
-   # Terminal 1 — backend
-   cd invoicify-api
-   php artisan migrate --seed --seeder=DemoSeeder   # demo data. For a real/empty install see DEPLOYMENT.md
-   php artisan test          # should show all tests passing
-   php artisan serve
-
-   # Terminal 2 — frontend
-   cd frontend
-   npm run dev
-   ```
-4. Open the frontend's local URL (usually `http://localhost:5173`) and sign in.
-   Demo accounts (password `password123` for all): `owner@loverealty.com`,
-   `staff@loverealty.com`, `juan.delacruz@example.com` (client).
-   **Change or delete these before any real/graded use.**
-
-If you're not on Windows, or prefer to run things by hand, see `backend-overlay/README.md` and
-`frontend/README.md` for the manual, step-by-step version of the same setup.
-
-## Where things stand
-This was assembled and reviewed for correctness (syntax, matching imports/endpoints, logic) but
-**has not been executed** by whoever built it — there was no PHP, Node, or internet access available
-to actually run it end to end. Run the verify steps above (`php artisan test` especially) before
-trusting it, and report back anything that errors.
-
-## What's built
-- **Auth:** role-based login (Owner / Staff / Client) with Laravel Sanctum tokens; server-side role
-  checks on every route, not just hidden UI.
-- **Clients:** add a client (auto-generates their property, installment plan, full invoice schedule,
-  and a portal login with a one-time temporary password), search, edit, archive (blocked while a
-  balance remains).
-- **Payments:** recorded manually (Cash / Bank Transfer / Check — no online payment processing, per
-  the project's business rules), applied oldest-invoice-first, capped at the outstanding balance.
-- **Invoices:** Paid / Due Soon / Overdue / Upcoming status computed from dates on every read.
-- **Notifications:** payment receipts sent automatically; a daily scheduled job emails due-soon
-  reminders and overdue notices; every attempt logged with Sent/Failed and a Resend action.
-- **Reports:** owner-only dashboard totals, monthly collections chart, per-client performance table,
-  and an Excel (.xlsx) export.
-- **Client Portal:** a client only ever sees their own record — enforced server-side, not just by
-  hiding the UI.
+Features are built on separate branches and merged to `main` through pull requests with at least one teammate review.
+User stories are GitHub Issues tracked on the project board.
