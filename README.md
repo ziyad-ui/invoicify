@@ -146,3 +146,9 @@ docker-compose.yml, .github/workflows/ci.yml
 
 Features are built on separate branches and merged to `main` through pull requests with at least one teammate review.
 User stories are GitHub Issues tracked on the project board.
+
+## Git workflow
+
+- Work on a branch named `feature/<name>`, never directly on `main`.
+- Open a pull request into `main`.
+- A teammate reviews it with a comment before it is merged.
