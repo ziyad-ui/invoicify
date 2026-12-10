@@ -10,7 +10,8 @@ class InvoiceResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->number,              // INV-00012 (display id)
+            'id' => $this->number,              // INV-00012 (display id) 
+            'dbId' => $this->id,
             'installment' => $this->sequence,
             'period' => $this->due_date->format('F Y'),
             'amount' => $this->amount,
