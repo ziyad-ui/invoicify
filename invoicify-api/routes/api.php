@@ -40,6 +40,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/invoices', [InvoiceController::class, 'index']);
         Route::get('/payments', [PaymentController::class, 'index']);
+        Route::post('/invoices/{invoice}/notify', [InvoiceController::class, 'notify']);
 
         Route::get('/notifications', [NotificationController::class, 'index']);
         Route::post('/notifications/{notificationLog}/resend', [NotificationController::class, 'resend']);

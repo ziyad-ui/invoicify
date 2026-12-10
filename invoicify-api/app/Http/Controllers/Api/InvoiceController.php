@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\InvoiceResource;
+use App\Http\Resources\NotificationLogResource;
 use App\Models\Invoice;
+use App\Services\NotificationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class InvoiceController extends Controller
@@ -30,5 +33,29 @@ class InvoiceController extends Controller
             ->get();
 
         return InvoiceResource::collection($invoices);
+    }
+
+    /** POST /api/invoices/{invoice}/notify  (body: kind = overdue | reminder) */
+    public function notify(Request $request, Invoice $invoice, NotificationService $notifications): JsonResponse
+    {
+        $invoice->loadMissing('client.property');
+
+        if (! $invoice->client) {
+            return response()->json(['message' => 'This invoice has no client.'], 422);
+        }
+
+        if ($invoice->remaining <= 0) {
+            return response()->json(['message' => 'This invoice is already paid.'], 422);
+        }
+
+        $log = $request->input('kind') === 'overdue'
+            ? $notifications->sendOverdueNotice($invoice)
+            : $notifications->sendDueSoonReminder($invoice);
+
+        if ($log->status === 'Failed') {
+            return response()->json(['message' => $log->error ?: 'The email could not be sent.'], 422);
+        }
+
+        return (new NotificationLogResource($log->load('client')))->response()->setStatusCode(201);
     }
 }

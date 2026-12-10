@@ -31,7 +31,7 @@ export default function Invoices() {
       )
     );
   }, [rows, query]);
-
+  const handleNotify = (invoice, kind) => invoicesApi.notify(invoice.dbId, kind);
   const columns = [
     { key: "id", header: "Invoice #", render: (r) => <span className="num">{r.id}</span> },
     {
@@ -48,7 +48,7 @@ export default function Invoices() {
     { key: "paidAmount", header: "Paid", render: (r) => <span className="num">{formatCurrency(r.paidAmount)}</span> },
     { key: "dueDate", header: "Due Date", render: (r) => <span className="num">{formatDate(r.dueDate)}</span> },
     { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
-    { key: "action", header: "Action", render: (r) => <InvoiceActions invoice={r} /> },
+    { key: "action", header: "Action", render: (r) => <InvoiceActions invoice={r} onNotify={handleNotify} /> },
   ];
 
   return (

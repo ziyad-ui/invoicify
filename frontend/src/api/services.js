@@ -126,6 +126,7 @@ export const staffApi = {
 
 export const invoicesApi = {
   list: (params) => data(http.get("/invoices", { params })),
+  notify: (id, kind) => data(http.post(`/invoices/${id}/notify`, { kind })),
 };
 
 export const paymentsApi = {
