@@ -129,4 +129,25 @@ class InvoicifyApiTest extends TestCase
         $this->assertFalse($user->fresh()->must_change_password);
         $this->postJson('/api/login', ['email' => $user->email, 'password' => 'NewPass123', 'role' => 'client'])->assertOk();
     }
+
+    public function test_invoice_show_returns_details_and_payment_receipts(): void
+    {
+        config(['invoicify.late_fee_percent' => 0]);
+
+        $client = $this->makeClient();
+        $invoice = $client->invoices()->orderBy('sequence')->first();
+        Sanctum::actingAs($this->makeUser('staff'));
+
+        $this->postJson("/api/clients/{$client->id}/payments", ['amount' => 1000, 'mode' => 'Cash'])
+            ->assertCreated();
+
+        $this->getJson("/api/invoices/{$invoice->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $invoice->number)
+            ->assertJsonPath('data.propertyName', 'Lot 1')
+            ->assertJsonPath('data.termMonths', 3)
+            ->assertJsonPath('data.status', 'Paid')
+            ->assertJsonCount(1, 'data.payments')
+            ->assertJsonPath('data.payments.0.appliedAmount', 1000);
+    }
 }

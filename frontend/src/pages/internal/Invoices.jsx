@@ -5,6 +5,8 @@ import Card from "../../components/Card.jsx";
 import Table from "../../components/Table.jsx";
 import StatusBadge from "../../components/StatusBadge.jsx";
 import InvoiceActions from "../../components/InvoiceActions.jsx";
+import InvoiceDetailModal from "../../components/InvoiceDetailModal.jsx";
+import InvoiceReceiptModal from "../../components/InvoiceReceiptModal.jsx";
 import ErrorState from "../../components/ErrorState.jsx";
 import SearchInput from "../../components/SearchInput.jsx";
 import useFetch from "../../hooks/useFetch.js";
@@ -16,6 +18,8 @@ const FILTERS = ["All", "Overdue", "Due Soon", "Upcoming", "Paid"];
 export default function Invoices() {
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
+  const [viewingInvoice, setViewingInvoice] = useState(null);
+  const [receiptInvoice, setReceiptInvoice] = useState(null);
   const { data: rows, loading, error, reload } = useFetch(
     () => invoicesApi.list(filter === "All" ? {} : { status: filter }),
     [filter]
@@ -48,7 +52,18 @@ export default function Invoices() {
     { key: "paidAmount", header: "Paid", render: (r) => <span className="num">{formatCurrency(r.paidAmount)}</span> },
     { key: "dueDate", header: "Due Date", render: (r) => <span className="num">{formatDate(r.dueDate)}</span> },
     { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
-    { key: "action", header: "Action", render: (r) => <InvoiceActions invoice={r} onNotify={handleNotify} /> },
+    {
+      key: "action",
+      header: "Action",
+      render: (r) => (
+        <InvoiceActions
+          invoice={r}
+          onNotify={handleNotify}
+          onView={setViewingInvoice}
+          onReceipt={setReceiptInvoice}
+        />
+      ),
+    },
   ];
 
   return (
@@ -90,6 +105,9 @@ export default function Invoices() {
           />
         )}
       </Card>
+
+      <InvoiceDetailModal invoice={viewingInvoice} onClose={() => setViewingInvoice(null)} />
+      <InvoiceReceiptModal invoice={receiptInvoice} onClose={() => setReceiptInvoice(null)} />
     </div>
   );
 }

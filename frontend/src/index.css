@@ -98,6 +98,25 @@ body {
 .dark input,
 .dark select,
 .dark textarea { background-color: #0f1219; color: #f3f4f6; }
+
+@media print {
+  #root {
+    display: none !important;
+  }
+  .fixed.inset-0 {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+  [role="dialog"] {
+    box-shadow: none !important;
+    max-width: 100% !important;
+  }
+  [role="dialog"] > div {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
 .dark input[type="file"] { background-color: transparent; }
 .dark input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.8); }
 .dark .scrollbar-thin::-webkit-scrollbar-thumb { background: #374151; }
