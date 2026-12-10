@@ -39,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/clients/{client}/reset-password', [ClientController::class, 'resetPassword'])->middleware('throttle:20,1');
 
         Route::get('/invoices', [InvoiceController::class, 'index']);
+        Route::get('/invoices/{invoice}', [InvoiceController::class, 'show']);
         Route::get('/payments', [PaymentController::class, 'index']);
         Route::post('/invoices/{invoice}/notify', [InvoiceController::class, 'notify']);
 
